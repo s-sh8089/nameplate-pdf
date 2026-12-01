@@ -1,4 +1,3 @@
-import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, cmyk } from "pdf-lib";
 import { layoutName, loadFont } from "./layout";
 
@@ -10,7 +9,11 @@ export async function fetchBytes(path: string): Promise<Uint8Array> {
   return new Uint8Array(await res.arrayBuffer());
 }
 
-/** Draws the name onto the empty template as vector text (K100, subset font). */
+/**
+ * Draws the name onto the empty template as vector outlines (K100).
+ * Glyph outlines are used instead of an embedded subset font: pdf-lib/fontkit subsetting
+ * silently drops some glyphs (e.g. "理"), while outlines always match the preview exactly.
+ */
 export async function generatePdf(
   templateBytes: Uint8Array,
   fontBytes: Uint8Array,
@@ -18,21 +21,21 @@ export async function generatePdf(
   size: number,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.load(templateBytes);
-  doc.registerFontkit(fontkit);
-  const font = await doc.embedFont(fontBytes, { subset: true });
   const page = doc.getPage(0);
   const pageH = page.getHeight();
 
-  const placed = layoutName(loadFont(fontBytes), lines, size);
+  const font = loadFont(fontBytes);
+  const upm = font.unitsPerEm;
+  const placed = layoutName(font, lines, size);
   for (const line of placed) {
     for (const g of line.glyphs) {
       if (g.char === " ") continue;
-      page.drawText(g.char, {
+      page.drawSvgPath(g.pathDown, {
         x: g.x,
         y: pageH - line.baseline,
-        size,
-        font,
+        scale: size / upm,
         color: cmyk(0, 0, 0, 1),
+        borderWidth: 0,
       });
     }
   }

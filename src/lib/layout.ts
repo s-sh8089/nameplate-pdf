@@ -21,14 +21,19 @@ export const LINE_HEIGHT_RATIO = 1.2;
 /** Baseline position inside the em box, measured from the em-box top (ideographic box) */
 export const BASELINE_RATIO = 0.88;
 /** Fixed tracking in em (negative = tighter), the original is set tight (~-0.18em) */
-export const TRACKING_EM = -0.1;
+export const TRACKING_EM = -0.05;
+
+export interface GlyphPath {
+  toSVG(): string;
+  transform(a: number, b: number, c: number, d: number, e: number, f: number): GlyphPath;
+}
 
 export interface FontLike {
   unitsPerEm: number;
-  glyphForCodePoint(cp: number): { id: number; path: { toSVG(): string } };
+  glyphForCodePoint(cp: number): { id: number; path: GlyphPath };
   hasGlyphForCodePoint(cp: number): boolean;
   layout(str: string): {
-    glyphs: { id: number; path: { toSVG(): string } }[];
+    glyphs: { id: number; path: GlyphPath }[];
     positions: { xAdvance: number; xOffset: number }[];
   };
 }
@@ -37,7 +42,7 @@ export function loadFont(data: Uint8Array): FontLike {
   return (fontkit as unknown as { create(d: Uint8Array): FontLike }).create(data);
 }
 
-const ALLOWED = /^[ぁ-ゖゝゞァ-ヺー-ヾ々㐀-䶿一-鿿A-Za-z0-9]$/;
+const ALLOWED = /^[ぁ-ゖゝゞァ-ヺー-ヾｦ-ﾟ々㐀-䶿一-鿿A-Za-z0-9]$/;
 
 export function isAllowedChar(ch: string, font?: FontLike): boolean {
   if (!ALLOWED.test(ch)) return false;
@@ -65,7 +70,10 @@ export function findInvalidChars(lines: string[], font?: FontLike): string[] {
 export interface PlacedGlyph {
   char: string;
   glyphId: number;
+  /** SVG path in font units, y-up (canvas preview) */
   path: string;
+  /** SVG path in font units, y-down (pdf-lib drawSvgPath) */
+  pathDown: string;
   /** x of glyph origin from page left (pt) */
   x: number;
 }
@@ -108,6 +116,7 @@ export function layoutName(font: FontLike, lines: string[], size: number): Place
         char: it.ch,
         glyphId: it.glyph.id,
         path: it.glyph.path.toSVG(),
+        pathDown: it.glyph.path.transform(1, 0, 0, -1, 0, 0).toSVG(),
         x: x + it.off * k,
       };
       x += it.adv * k + track;
