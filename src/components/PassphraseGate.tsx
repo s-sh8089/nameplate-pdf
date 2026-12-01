@@ -91,14 +91,18 @@ export default function PassphraseGate({ children }: { children: ReactNode }) {
       <form className="field" onSubmit={onSubmit}>
         合言葉を入力してください
         <input
-          type="password"
+          // type="password" forces an ASCII-only keyboard on iOS, so mask a text field with CSS instead
+          type="text"
+          inputMode="text"
+          autoCorrect="off"
+          enterKeyHint="go"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
           disabled={locked}
-          className="text-input"
+          className="text-input masked"
         />
         {error && (
           <p className="error" role="alert">

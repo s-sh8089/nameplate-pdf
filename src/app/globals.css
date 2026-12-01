@@ -12,6 +12,7 @@ h1 { font-size: 20px; margin: 0; }
 .note { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #666; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .text-input { font: inherit; font-size: 16px; padding: 10px; border: 1px solid #bbb; border-radius: 8px; }
+.masked { -webkit-text-security: disc; text-security: disc; }
 textarea { font: inherit; font-size: 16px; /* >=16px avoids iOS zoom */ padding: 10px; border: 1px solid #bbb; border-radius: 8px; resize: none; }
 input[type="range"] { width: 100%; }
 .error { color: #b00020; font-size: 13px; margin: 0; }
